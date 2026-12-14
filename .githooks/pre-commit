@@ -1,0 +1,30 @@
+#!/bin/sh
+# Blocks commits that include .env files or what look like SmartThings tokens.
+# Enable once per clone:  git config core.hooksPath .githooks
+fail=0
+
+# 1. Any staged .env file other than .env.example
+for f in $(git diff --cached --name-only --diff-filter=ACMR); do
+  case "$(basename "$f")" in
+    .env.example) ;;
+    .env|.env.*) echo "pre-commit: refusing to commit $f (secrets file)"; fail=1 ;;
+  esac
+done
+
+# 2. Added lines that assign a real-looking token, or contain a bare UUID
+#    (SmartThings personal access tokens are UUIDs)
+added=$(git diff --cached -U0 --diff-filter=ACMR -- . ':(exclude).env.example' | grep '^+' | grep -v '^+++')
+if echo "$added" | grep -Eiq '(TOKEN|SECRET|API_KEY|PASSWORD)[A-Z_]*[[:space:]]*[=:][[:space:]]*["'"'"']?[A-Za-z0-9_-]{12,}'; then
+  echo "pre-commit: a staged line seems to assign a secret value:"
+  echo "$added" | grep -Ei '(TOKEN|SECRET|API_KEY|PASSWORD)' | sed 's/^/  /'
+  fail=1
+fi
+if echo "$added" | grep -Eiq '[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}'; then
+  echo "pre-commit: a staged line contains a UUID (could be a SmartThings token or device ID)."
+  fail=1
+fi
+
+if [ $fail -ne 0 ]; then
+  echo "Commit blocked. Remove the secret, or bypass deliberately with: git commit --no-verify"
+  exit 1
+fi

@@ -1,0 +1,27 @@
+# Secrets: never commit
+.env
+.env.*
+!.env.example
+*.pem
+*.key
+secrets/
+
+# Python
+__pycache__/
+*.py[cod]
+.venv/
+venv/
+.pytest_cache/
+.mypy_cache/
+.ruff_cache/
+
+# REW measurements and exports (can be large; keep out unless wanted)
+*.mdat
+measurements/
+
+# macOS / editors
+.DS_Store
+.AppleDouble
+.vscode/
+.idea/
+*.swp
